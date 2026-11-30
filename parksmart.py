@@ -105,7 +105,13 @@ def main():
                 print("Parking spot updated.")
 
         elif choice == "4":
-            print("This option is coming soon.")
+            try:
+                SAVE_FILE.unlink(missing_ok=True)
+            except OSError:
+                print("Could not clear the parking spot.")
+            else:
+                parking_spot = None
+                print("No parking spot is saved now.")
 
         elif choice == "5":
             print("Goodbye!")
