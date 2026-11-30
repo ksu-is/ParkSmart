@@ -1,6 +1,25 @@
+import json
+from datetime import datetime
+from pathlib import Path
+
+
+SAVE_FILE = Path(__file__).with_name("parking_spot.json")
+
+
+def load_parking_spot():
+    try:
+        with SAVE_FILE.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return None
+    except (OSError, json.JSONDecodeError):
+        print("Could not load the saved parking spot.")
+        return None
+
+
 def main():
     print("Welcome to ParkSmart!")
-    parking_spot = None
+    parking_spot = load_parking_spot()
 
     while True:
         print("\n1. Save parking spot")
@@ -12,13 +31,22 @@ def main():
         choice = input("Choose an option: ").strip()
 
         if choice == "1":
-            parking_spot = {
+            new_spot = {
                 "location": input("Garage or lot: ").strip(),
                 "level": input("Level: ").strip(),
                 "section": input("Row or section: ").strip(),
                 "note": input("Optional note: ").strip(),
+                "parked_at": datetime.now().isoformat(timespec="minutes"),
             }
-            print(f"Parking spot saved at {parking_spot['location']}.")
+
+            try:
+                with SAVE_FILE.open("w", encoding="utf-8") as file:
+                    json.dump(new_spot, file, indent=4)
+            except OSError:
+                print("Could not save the parking spot.")
+            else:
+                parking_spot = new_spot
+                print(f"Parking spot saved at {parking_spot['location']}.")
 
         elif choice == "2":
             if parking_spot is None:
@@ -29,6 +57,7 @@ def main():
                 print(f"Row or section: {parking_spot['section']}")
                 if parking_spot["note"]:
                     print(f"Note: {parking_spot['note']}")
+                print(f"Parked at: {parking_spot['parked_at'].replace('T', ' ')}")
 
         elif choice in ("3", "4"):
             print("This option is coming soon.")
