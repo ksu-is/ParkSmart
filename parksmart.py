@@ -4,17 +4,49 @@ from pathlib import Path
 
 
 SAVE_FILE = Path(__file__).with_name("parking_spot.json")
+PARKING_FIELDS = (
+    ("location", "Garage or lot"),
+    ("level", "Level"),
+    ("section", "Row or section"),
+    ("note", "Note"),
+)
 
 
 def load_parking_spot():
     try:
         with SAVE_FILE.open("r", encoding="utf-8") as file:
-            return json.load(file)
+            spot = json.load(file)
     except FileNotFoundError:
         return None
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         print("Could not load the saved parking spot.")
         return None
+
+    required_fields = ("location", "level", "section", "parked_at")
+    if not isinstance(spot, dict) or any(
+        not isinstance(spot.get(key), str) for key in required_fields
+    ):
+        print("The saved parking spot is missing required details.")
+        return None
+
+    if not isinstance(spot.get("note"), str):
+        spot["note"] = ""
+
+    return spot
+
+
+def save_parking_spot(spot):
+    temporary_file = SAVE_FILE.with_suffix(".tmp")
+
+    try:
+        with temporary_file.open("w", encoding="utf-8") as file:
+            json.dump(spot, file, indent=4)
+        temporary_file.replace(SAVE_FILE)
+    except OSError:
+        print("Could not save the parking spot.")
+        return False
+
+    return True
 
 
 def main():
@@ -39,27 +71,40 @@ def main():
                 "parked_at": datetime.now().isoformat(timespec="minutes"),
             }
 
-            try:
-                with SAVE_FILE.open("w", encoding="utf-8") as file:
-                    json.dump(new_spot, file, indent=4)
-            except OSError:
-                print("Could not save the parking spot.")
-            else:
+            if save_parking_spot(new_spot):
                 parking_spot = new_spot
                 print(f"Parking spot saved at {parking_spot['location']}.")
 
         elif choice == "2":
             if parking_spot is None:
                 print("No parking spot saved yet.")
-            else:
-                print(f"Garage or lot: {parking_spot['location']}")
-                print(f"Level: {parking_spot['level']}")
-                print(f"Row or section: {parking_spot['section']}")
-                if parking_spot["note"]:
-                    print(f"Note: {parking_spot['note']}")
-                print(f"Parked at: {parking_spot['parked_at'].replace('T', ' ')}")
+                continue
 
-        elif choice in ("3", "4"):
+            print(f"Garage or lot: {parking_spot['location']}")
+            print(f"Level: {parking_spot['level']}")
+            print(f"Row or section: {parking_spot['section']}")
+            if parking_spot["note"]:
+                print(f"Note: {parking_spot['note']}")
+            print(f"Parked at: {parking_spot['parked_at'].replace('T', ' ')}")
+
+        elif choice == "3":
+            if parking_spot is None:
+                print("Save a parking spot before updating it.")
+                continue
+
+            updated_spot = parking_spot.copy()
+            print("Press Enter to keep the current value.")
+
+            for key, label in PARKING_FIELDS:
+                value = input(f"{label} [{parking_spot[key]}]: ").strip()
+                if value:
+                    updated_spot[key] = value
+
+            if save_parking_spot(updated_spot):
+                parking_spot = updated_spot
+                print("Parking spot updated.")
+
+        elif choice == "4":
             print("This option is coming soon.")
 
         elif choice == "5":
