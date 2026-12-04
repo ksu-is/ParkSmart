@@ -86,7 +86,15 @@ def main():
             if parking_spot["note"]:
                 print(f"Note: {parking_spot['note']}")
             print(f"Parked at: {parking_spot['parked_at'].replace('T', ' ')}")
-
+            try:
+                parked_at = datetime.fromisoformat(parking_spot["parked_at"])
+                elapsed = datetime.now() - parked_at
+                total_minutes = max(0, int(elapsed.total_seconds() // 60))
+                hours, minutes = divmod(total_minutes, 60)
+                print(f"Parked for: {hours} hr {minutes} min")
+            except ValueError:
+                print("Parking duration is unavailable.")
+                
         elif choice == "3":
             if parking_spot is None:
                 print("Save a parking spot before updating it.")
